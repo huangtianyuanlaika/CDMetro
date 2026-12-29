@@ -1,25 +1,377 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#07111d">
-<title>成都地铁13号线 · 3D模拟驾驶</title>
-<style>
-:root{color-scheme:dark;--cyan:#6ee7f5;--green:#73f0b0;--panel:rgba(7,17,29,.86)}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07111d;font-family:Inter,"Noto Sans SC","Microsoft YaHei",sans-serif;color:#eef8ff}#scene{position:absolute;inset:0}canvas{display:block;width:100%;height:100%}.topbar{position:absolute;top:18px;left:20px;right:20px;display:flex;justify-content:space-between;gap:12px;pointer-events:none}.brand,.status,.card,.controls{background:var(--panel);border:1px solid #a4e0ff2b;backdrop-filter:blur(12px);box-shadow:0 12px 40px #0005;border-radius:14px}.brand{padding:12px 16px}.brand strong{display:block;font-size:16px;letter-spacing:.08em}.brand small{display:block;margin-top:4px;color:#99b2c5;font-size:11px}.status{padding:10px 14px;text-align:right;font-size:12px;color:#b9cfdd;line-height:1.6}.status b{color:var(--green)}.hud{position:absolute;left:20px;top:100px;display:grid;gap:10px;width:220px;pointer-events:none}.card{padding:13px 15px}.label{font-size:10px;letter-spacing:.12em;color:#8da7b9}.value{margin-top:5px;font-weight:700}.speed{font-size:40px;line-height:1}.unit{font-size:12px;color:#9eb5c5;margin-left:5px}.bigrow{display:flex;align-items:baseline}.sub{color:#abc0ce;font-size:12px;margin-top:5px}.meter{height:5px;border-radius:9px;background:#1a2a38;margin-top:10px;overflow:hidden}.meter i{height:100%;width:0;display:block;background:linear-gradient(90deg,#63e4d0,#f6cf73);transition:width .15s}.route{position:absolute;right:20px;top:100px;width:205px;pointer-events:none}.route .card{padding:15px}.station{padding:10px 0 0 15px;margin-left:5px;border-left:1px solid #345266;position:relative;color:#9bb2c2;font-size:12px}.station:before{content:"";width:7px;height:7px;border-radius:50%;background:#608194;position:absolute;left:-4px;top:13px}.station.active{color:#fff}.station.active:before{background:var(--cyan);box-shadow:0 0 10px var(--cyan)}.station.passed{color:#6e8b9b}.station.passed:before{background:var(--green)}.station small{display:block;color:#7792a5;margin-top:3px}.controls{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:min(720px,calc(100% - 32px));padding:14px;display:flex;align-items:center;gap:12px}.pedal{flex:1;min-width:0}.pedal label{display:flex;justify-content:space-between;font-size:11px;color:#a8becd;margin-bottom:8px}.pedal input{width:100%;accent-color:var(--cyan)}button{border:1px solid #39576b;background:#142b3b;color:#eaf8ff;padding:11px 13px;border-radius:10px;font-weight:650;cursor:pointer;white-space:nowrap}button:hover{background:#1d4054;border-color:#6ee7f5}button.primary{background:#0d4651;border-color:#3ac5cb;color:#cfffff}button.danger{background:#421d24;border-color:#85434c;color:#ffd9d8}.hint{position:absolute;bottom:104px;left:50%;transform:translateX(-50%);color:#d5e6ef;background:#07111dbb;border:1px solid #ffffff20;border-radius:9px;padding:8px 12px;font-size:11px;white-space:nowrap;pointer-events:none}.toast{position:absolute;left:50%;top:23%;transform:translate(-50%,-10px);opacity:0;transition:.25s;background:#092b35ee;border:1px solid #51cdd2;border-radius:12px;padding:12px 18px;font-weight:650;pointer-events:none}.toast.show{opacity:1;transform:translate(-50%,0)}.disclaimer{position:absolute;bottom:8px;right:12px;color:#79909e;font-size:9px;pointer-events:none}@media(max-width:650px){.topbar{top:10px;left:10px;right:10px}.brand{padding:9px 11px}.brand strong{font-size:13px}.brand small{font-size:9px}.status{font-size:10px;padding:8px}.hud{left:10px;top:82px;width:145px;gap:6px}.card{padding:10px}.speed{font-size:32px}.route{right:10px;top:82px;width:145px}.route .card{padding:10px}.station{font-size:10px;padding-top:7px}.controls{bottom:18px;gap:7px;padding:9px;flex-wrap:wrap}.pedal{flex-basis:44%}button{padding:9px 10px;font-size:11px}.hint{bottom:115px;font-size:9px}.disclaimer{display:none}}
-</style></head>
-<body><div id="scene" aria-label="地铁驾驶室3D视景"></div>
-<div class="topbar"><div class="brand"><strong>CD METRO · LINE 13</strong><small>成都地铁13号线 · 3D驾驶模拟</small></div><div class="status">运行模式　<b id="mode">待发车</b><br>演示限速　<b>80 km/h</b></div></div>
-<section class="hud"><div class="card"><div class="label">列车速度 / SPEED</div><div class="bigrow"><span class="speed" id="speed">0</span><span class="unit">km/h</span></div><div class="meter"><i id="speedbar"></i></div></div><div class="card"><div class="label">下一站 / NEXT STATION</div><div class="value" id="nextStation">九兴大道</div><div class="sub" id="distance">距站 1,200 m</div></div><div class="card"><div class="label">操纵手柄 / HANDLE</div><div class="value" id="handleText">惰行 · 0%</div><div class="sub">运行距离 <span id="trip">0.00</span> km</div></div></section>
-<aside class="route"><div class="card"><div class="label">演示站序</div><div id="stationList"></div></div></aside><div class="toast" id="toast">到站停车</div><div class="hint">W / ↑ 加速　S / ↓ 制动　空格 紧急制动　D 到站开关门</div>
-<div class="controls"><div class="pedal"><label><span>牵引 / 加速</span><span id="powerLabel">0%</span></label><input id="power" aria-label="牵引控制" type="range" min="0" max="100" value="0"></div><div class="pedal"><label><span>制动</span><span id="brakeLabel">0%</span></label><input id="brake" aria-label="制动控制" type="range" min="0" max="100" value="0"></div><button id="door" class="primary">开门 / 发车　D</button><button id="emergency" class="danger">紧急制动</button></div><div class="disclaimer">非官方体验演示 · 线路和运行数据为模拟设定</div>
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-// Illustrative stops and distances only; not official route data.
-const stations=[{name:'九兴大道',distance:1200},{name:'倪家桥',distance:2600},{name:'市二医院',distance:4100},{name:'成都西站',distance:5500}];let speed=0,position=0,power=0,brake=0,doorOpen=false,emergency=false,arrived=false,current=0,last=performance.now();const $=id=>document.getElementById(id);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x101b26);scene.fog=new THREE.Fog(0x101b26,80,330);const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,700);camera.position.set(0,1.65,0);camera.rotation.x=-.035;const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;$('scene').appendChild(renderer.domElement);scene.add(new THREE.HemisphereLight(0xa6d7ef,0x151b20,1.15));const tunnelLight=new THREE.PointLight(0x9bdcff,2.1,50);tunnelLight.position.set(0,3.8,-14);scene.add(tunnelLight);const warm=new THREE.PointLight(0xffd49a,1.2,45);warm.position.set(0,3.4,-70);scene.add(warm);const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});const concrete=mat(0x343e45),railMat=mat(0x98aab1,.27,.8),sleeperMat=mat(0x565c5c),yellow=mat(0xe4b942),wallMat=mat(0x202c34),platformMat=mat(0x667277),dark=mat(0x171f25);
-function box(w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);scene.add(m);return m}box(7,.25,6200,concrete,0,-.15,-2850);for(const x of [-.72,.72])box(.12,.16,6200,railMat,x,.02,-2850);for(let z=-4;z>-5700;z-=5.8)box(2.05,.12,2.6,sleeperMat,0,-.04,z);for(let z=-25;z>-5740;z-=28){box(.45,4.4,29,wallMat,-4.05,2,z);box(.45,4.4,29,wallMat,4.05,2,z);box(8.5,.38,29,dark,0,4.35,z);box(.15,.16,25,mat(0x80c9df,.3),-2.7,4.05,z);if(Math.abs(z%56)<28){const l=new THREE.PointLight(0x9bdcff,.72,27);l.position.set(0,3.9,z);scene.add(l);box(.5,.08,1.6,mat(0xbdeeff,.2),0,4.1,z)}}
-function signTexture(text){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle='#073e4d';x.fillRect(0,0,512,128);x.fillStyle='#67e4e6';x.fillRect(0,0,12,128);x.fillStyle='#fff';x.font='bold 42px sans-serif';x.fillText(text,32,58);x.font='24px sans-serif';x.fillStyle='#b9e8e8';x.fillText('CHENGDU METRO · LINE 13',34,98);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshBasicMaterial({map:t})}for(const st of stations){const z=-st.distance;for(const side of [-1,1]){box(2,.24,230,platformMat,side*4.4,.15,z);box(.28,.12,230,yellow,side*3.48,.31,z);for(let p=-100;p<105;p+=20){box(.22,2.1,.22,concrete,side*5,1.25,z+p);box(1.7,.12,.22,concrete,side*4.2,2.25,z+p)}}const board=new THREE.Mesh(new THREE.PlaneGeometry(5.5,1.35),signTexture(st.name));board.position.set(0,3.15,z-90);scene.add(board);for(const dz of [-90,-35,35,90]){const l=new THREE.PointLight(0xffe6bc,.8,28);l.position.set(0,3,z+dz);scene.add(l)}}
-box(5.3,.62,1.15,mat(0x101b23,.35),0,.46,-1.25).rotation.x=-.08;box(4.5,.06,.52,mat(0x243b49,.28,.25),0,.78,-1.25);for(let i=0;i<5;i++){const led=new THREE.Mesh(new THREE.CircleGeometry(.045,16),new THREE.MeshBasicMaterial({color:i===0?0x55efba:0x55bed0}));led.position.set(-1.5+i*.35,.83,-1.12);scene.add(led)}for(const x of [-2.7,2.7]){const pillar=box(.16,2.3,.22,mat(0x17232a),x,1.5,-1.4);pillar.rotation.z=x<0?-.04:.04}
-function renderRoute(){const list=$('stationList');list.innerHTML='';stations.forEach((s,i)=>{const d=document.createElement('div');d.className='station'+(i===current?' active':i<current?' passed':'');d.innerHTML=`${s.name}<small>${i<current?'已到达':i===current?'当前目标':'演示站'}</small>`;list.appendChild(d)})}function showToast(t){$('toast').textContent=t;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2100)}function updateUI(){const kmh=Math.round(speed*3.6);$('speed').textContent=kmh;$('speedbar').style.width=Math.min(kmh/80*100,100)+'%';$('power').value=power;$('brake').value=brake;$('powerLabel').textContent=power+'%';$('brakeLabel').textContent=brake+'%';$('trip').textContent=(position/1000).toFixed(2);$('handleText').textContent=emergency?'紧急制动':brake?`制动 · ${brake}%`:power?`牵引 · ${power}%`:'惰行 · 0%';const st=stations[current];if(st){$('nextStation').textContent=st.name;$('distance').textContent=arrived?'已停车 · 请开门上下客':`距站 ${Math.round(Math.max(0,st.distance-position)).toLocaleString()} m`}else{$('nextStation').textContent='本次体验终点';$('distance').textContent='线路演示完成'}$('mode').textContent=emergency?'紧急制动':doorOpen?'车门开启':arrived?'站停作业':speed>.3?'区间运行':'待发车';renderRoute()}
-function openClose(){if(arrived){doorOpen=!doorOpen;if(!doorOpen){arrived=false;current++;power=0;showToast('车门关闭，准备发车')}else showToast('车门已打开 · 上下客中');return}if(current===0&&position<1){showToast('请先推牵引手柄发车');return}showToast('列车运行中：到站停车后可开门')}$('power').addEventListener('input',e=>{power=+e.target.value;if(power){brake=0;emergency=false;$('brake').value=0}});$('brake').addEventListener('input',e=>{brake=+e.target.value;if(brake){power=0;$('power').value=0}});$('door').addEventListener('click',openClose);$('emergency').addEventListener('click',()=>{emergency=!emergency;if(emergency){power=0;brake=100}else brake=0;showToast(emergency?'紧急制动已施加':'紧急制动已缓解')});addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault();if(e.repeat)return;if(e.key.toLowerCase()==='w'||e.key==='ArrowUp'){power=Math.min(power+20,100);brake=0;emergency=false}if(e.key.toLowerCase()==='s'||e.key==='ArrowDown'){brake=Math.min(brake+25,100);power=0}if(e.key===' '){emergency=true;brake=100;power=0}if(e.key.toLowerCase()==='d')openClose()});addEventListener('keyup',e=>{if(e.key===' '){emergency=false;brake=Math.min(brake,55)}});addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.05);last=now;if(!doorOpen&&!arrived){const max=80/3.6;let accel=power>0?1.08*(power/100):0;let decel=brake>0?2.8*(brake/100):0;if(emergency)decel=5.5;const st=stations[current];let target=max;if(st){const remaining=st.distance-position;if(remaining<280)target=Math.min(target,Math.sqrt(Math.max(0,2*1.05*(remaining-4))));if(remaining<=1&&speed<.65){speed=0;position=st.distance;arrived=true;power=0;brake=0;showToast(`到达 ${st.name} · 请开门上下客`)}}if(speed<target)speed+=accel*dt;else if(!power)speed=Math.max(0,speed-.12*dt);speed=Math.max(0,speed-decel*dt);speed=Math.min(speed,max);position+=speed*dt;if(current>=stations.length&&position>stations.at(-1).distance+180){speed=0;position=stations.at(-1).distance+180}}camera.position.z=-position;camera.position.y=1.65+Math.sin(now*.0018)*Math.min(speed/120,.025);tunnelLight.position.z=-position-14;warm.position.z=-position-70;renderer.render(scene,camera);updateUI()}renderRoute();requestAnimationFrame(frame);
-</script></body></html>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#07111d">
+  <title>成都地铁13号线 · 3D驾驶体验原型</title>
+  <style>
+    :root{color-scheme:dark;--cyan:#72e8f4;--green:#73f0b0;--panel:rgba(7,17,29,.84)}
+    *{box-sizing:border-box}
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07111d;font-family:Inter,"Noto Sans SC","Microsoft YaHei",sans-serif;color:#eef8ff}
+    #scene{position:absolute;inset:0}
+    canvas{display:block;width:100%;height:100%}
+    .topbar{position:absolute;top:18px;left:20px;right:20px;display:flex;justify-content:space-between;gap:12px;pointer-events:none}
+    .brand,.status,.card,.controls,.notice{background:var(--panel);border:1px solid #a4e0ff2b;backdrop-filter:blur(12px);box-shadow:0 12px 40px #0005;border-radius:14px}
+    .brand{padding:12px 16px}.brand strong{display:block;font-size:16px;letter-spacing:.08em}.brand small{display:block;margin-top:4px;color:#99b2c5;font-size:11px}
+    .status{padding:10px 14px;text-align:right;font-size:12px;color:#b9cfdd;line-height:1.6}.status b{color:var(--green)}
+    .hud{position:absolute;left:20px;top:102px;display:grid;gap:10px;width:220px;pointer-events:none}
+    .card{padding:13px 15px}.label{font-size:10px;letter-spacing:.12em;color:#8da7b9}.value{margin-top:5px;font-weight:700}
+    .speed{font-size:40px;line-height:1}.unit{font-size:12px;color:#9eb5c5;margin-left:5px}.bigrow{display:flex;align-items:baseline}
+    .sub{color:#abc0ce;font-size:12px;margin-top:5px}.meter{height:5px;border-radius:9px;background:#1a2a38;margin-top:10px;overflow:hidden}
+    .meter i{height:100%;width:0;display:block;background:linear-gradient(90deg,#63e4d0,#f6cf73);transition:width .15s}
+    .route{position:absolute;right:20px;top:102px;width:205px;pointer-events:none}.route .card{padding:15px}
+    .station{padding:10px 0 0 15px;margin-left:5px;border-left:1px solid #345266;position:relative;color:#9bb2c2;font-size:12px}
+    .station:before{content:"";width:7px;height:7px;border-radius:50%;background:#608194;position:absolute;left:-4px;top:13px}
+    .station.active{color:#fff}.station.active:before{background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+    .station.passed{color:#6e8b9b}.station.passed:before{background:var(--green)}
+    .station small{display:block;color:#7792a5;margin-top:3px}
+    .notice{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 32px));padding:22px 24px;line-height:1.65;color:#d9e8ef}
+    .notice strong{display:block;color:#fff;font-size:17px;margin-bottom:8px}.notice p{font-size:12px;color:#a8bdca;margin:0}
+    .notice button{margin-top:15px}
+    .controls{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:min(740px,calc(100% - 32px));padding:14px;display:flex;align-items:center;gap:12px}
+    .pedal{flex:1;min-width:0}.pedal label{display:flex;justify-content:space-between;font-size:11px;color:#a8becd;margin-bottom:8px}
+    .pedal input{width:100%;accent-color:var(--cyan)}
+    button{border:1px solid #39576b;background:#142b3b;color:#eaf8ff;padding:11px 13px;border-radius:10px;font-weight:650;cursor:pointer;white-space:nowrap}
+    button:hover{background:#1d4054;border-color:#6ee7f5}button.primary{background:#0d4651;border-color:#3ac5cb;color:#cfffff}button.danger{background:#421d24;border-color:#85434c;color:#ffd9d8}
+    .hint{position:absolute;bottom:104px;left:50%;transform:translateX(-50%);color:#d5e6ef;background:#07111dbb;border:1px solid #ffffff20;border-radius:9px;padding:8px 12px;font-size:11px;white-space:nowrap;pointer-events:none}
+    .toast{position:absolute;left:50%;top:23%;transform:translate(-50%,-10px);opacity:0;transition:.25s;background:#092b35ee;border:1px solid #51cdd2;border-radius:12px;padding:12px 18px;font-weight:650;pointer-events:none}
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+    .disclaimer{position:absolute;bottom:8px;right:12px;color:#a9bdc9;font-size:10px;pointer-events:none;text-shadow:0 1px 5px #000}
+    @media(max-width:650px){.topbar{top:10px;left:10px;right:10px}.brand{padding:9px 11px}.brand strong{font-size:13px}.brand small{font-size:9px}.status{font-size:10px;padding:8px}.hud{left:10px;top:82px;width:145px;gap:6px}.card{padding:10px}.speed{font-size:32px}.route{right:10px;top:82px;width:145px}.route .card{padding:10px}.station{font-size:10px;padding-top:7px}.controls{bottom:18px;gap:7px;padding:9px;flex-wrap:wrap}.pedal{flex-basis:44%}button{padding:9px 10px;font-size:11px}.hint{bottom:115px;font-size:9px}.disclaimer{display:none}.notice{padding:18px}}
+  </style>
+</head>
+<body>
+  <div id="scene" aria-label="程序生成的3D地铁驾驶室视景"></div>
+  <div class="topbar">
+    <div class="brand"><strong>CD METRO · LINE 13</strong><small>成都地铁13号线 · 驾驶体验原型</small></div>
+    <div class="status">演示运行模式　<b id="mode">待发车</b><br>模拟限速　<b>70 km/h</b></div>
+  </div>
+  <section class="hud">
+    <div class="card"><div class="label">列车速度 / SPEED</div><div class="bigrow"><span class="speed" id="speed">0</span><span class="unit">km/h</span></div><div class="meter"><i id="speedbar"></i></div></div>
+    <div class="card"><div class="label">下一个演示停车点</div><div class="value" id="nextStation">区间标记 01</div><div class="sub" id="distance">距停车点 900 m</div></div>
+    <div class="card"><div class="label">操纵手柄 / HANDLE</div><div class="value" id="handleText">惰行 · 0%</div><div class="sub">模拟里程 <span id="trip">0.00</span> km</div></div>
+  </section>
+  <aside class="route"><div class="card"><div class="label">演示区间 · 非真实站序</div><div id="stationList"></div></div></aside>
+  <div class="notice" id="notice">
+    <strong>驾驶体验原型 · 请先阅读</strong>
+    <p>当前场景由程序几何生成，线路标记、站距、车辆外观和运行参数均为演示设定；这不是成都地铁13号线的实测线路、官方车辆模型或1:1复刻。没有可核验的官方图纸、实景扫描与车辆数据，因此不会把模拟内容标成真实资料。</p>
+    <button class="primary" id="start" type="button">进入驾驶体验</button>
+  </div>
+  <div class="toast" id="toast" role="status">到站停车</div>
+  <div class="hint">W / ↑ 加速　S / ↓ 制动　空格 紧急制动　D 到站开关门</div>
+  <div class="controls">
+    <div class="pedal"><label><span>牵引 / 加速</span><span id="powerLabel">0%</span></label><input id="power" aria-label="牵引控制" type="range" min="0" max="100" value="0"></div>
+    <div class="pedal"><label><span>制动</span><span id="brakeLabel">0%</span></label><input id="brake" aria-label="制动控制" type="range" min="0" max="100" value="0"></div>
+    <button id="door" class="primary" type="button">开门 / 发车　D</button>
+    <button id="emergency" class="danger" type="button">紧急制动</button>
+  </div>
+  <div class="disclaimer">非官方原型 · 未经实测 · 不代表真实线路或车辆</div>
+  <script>
+    const checkpoints = [900, 2100, 3400, 4700];
+    let speed = 0, position = 0, power = 0, brake = 0;
+    let doorOpen = false, emergency = false, arrived = false, current = 0;
+    let last = performance.now(), started = false, renderedCurrent = -1;
+    const $ = id => document.getElementById(id);
+    const canvas = document.createElement('canvas');
+    const gl = canvas.getContext('webgl', { antialias: true, powerPreference: 'high-performance' });
+    if (!gl) {
+      $('notice').querySelector('p').textContent = '此浏览器未提供 WebGL，无法绘制 3D 场景。请在支持 WebGL 的浏览器中打开。';
+      $('start').disabled = true;
+    } else {
+    $('scene').appendChild(canvas);
+    const env = [], cab = [];
+    const color = hex => [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
+    function vertex(out, p, c, n) {
+      out.push(p[0], p[1], p[2], c[0], c[1], c[2], n[0], n[1], n[2]);
+    }
+    function quad(out, a, b, c, d, rgb, norm) {
+      vertex(out, a, rgb, norm); vertex(out, b, rgb, norm); vertex(out, c, rgb, norm);
+      vertex(out, a, rgb, norm); vertex(out, c, rgb, norm); vertex(out, d, rgb, norm);
+    }
+    function box(out, w, h, d, hex, x, y, z) {
+      if (out === cab) {
+        w *= .78; h *= .85; d *= .8; x *= .78;
+        y = 1.65 + (y - 1.65) * .85;
+        z -= 1.15;
+      }
+      const x0 = x - w / 2, x1 = x + w / 2, y0 = y - h / 2, y1 = y + h / 2, z0 = z - d / 2, z1 = z + d / 2;
+      const c = color(hex);
+      quad(out, [x0,y0,z1], [x1,y0,z1], [x1,y1,z1], [x0,y1,z1], c, [0,0,1]);
+      quad(out, [x1,y0,z0], [x0,y0,z0], [x0,y1,z0], [x1,y1,z0], c, [0,0,-1]);
+      quad(out, [x0,y0,z0], [x0,y0,z1], [x0,y1,z1], [x0,y1,z0], c, [-1,0,0]);
+      quad(out, [x1,y0,z1], [x1,y0,z0], [x1,y1,z0], [x1,y1,z1], c, [1,0,0]);
+      quad(out, [x0,y1,z1], [x1,y1,z1], [x1,y1,z0], [x0,y1,z0], c, [0,1,0]);
+      quad(out, [x0,y0,z0], [x1,y0,z0], [x1,y0,z1], [x0,y0,z1], c, [0,-1,0]);
+    }
+    function beam(out, a, b, z, hex, width = .12, depth = .14) {
+      const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+      const px = -dy / len * width / 2, py = dx / len * width / 2, c = color(hex);
+      const v = (p, side, dz) => [p[0] + px * side, p[1] + py * side, z + dz];
+      const a0 = v(a, -1, -depth/2), a1 = v(a, 1, -depth/2), b0 = v(b, -1, -depth/2), b1 = v(b, 1, -depth/2);
+      const a2 = v(a, -1, depth/2), a3 = v(a, 1, depth/2), b2 = v(b, -1, depth/2), b3 = v(b, 1, depth/2);
+      quad(out, a0, b0, b1, a1, c, [0,0,-1]);
+      quad(out, a2, a3, b3, b2, c, [0,0,1]);
+      quad(out, a0, a2, b2, b0, c, [py / (width/2), -px / (width/2), 0]);
+      quad(out, a1, b1, b3, a3, c, [-py / (width/2), px / (width/2), 0]);
+      quad(out, a0, a1, a3, a2, c, [dy/len, -dx/len, 0]);
+      quad(out, b0, b2, b3, b1, c, [-dy/len, dx/len, 0]);
+    }
+
+    // Track and tunnel use original procedural geometry; no real-world scan or measurements.
+    box(env, 8.2, .28, 5200, 0x38434a, 0, -.17, -2550);
+    box(env, .11, .13, 5200, 0xa6b8bf, -.72, .02, -2550);
+    box(env, .11, .13, 5200, 0xa6b8bf, .72, .02, -2550);
+    for (let z = -3; z > -5100; z -= 1.8) {
+      box(env, 2.05, .1, .24, 0x484e50, 0, -.035, z);
+      box(env, .3, .06, .37, 0x10171c, -.72, .045, z);
+      box(env, .3, .06, .37, 0x10171c, .72, .045, z);
+    }
+    box(env, .45, 3.2, 5200, 0x27323a, -4.13, 1.45, -2550);
+    box(env, .45, 3.2, 5200, 0x27323a, 4.13, 1.45, -2550);
+    box(env, 8.3, .4, 5200, 0x202a30, 0, 4.58, -2550);
+    const arch = [[-3.92,.05],[-3.92,1.75],[-3.72,2.75],[-3.1,3.65],[-2.15,4.25],[-1.1,4.52],[0,4.6],[1.1,4.52],[2.15,4.25],[3.1,3.65],[3.72,2.75],[3.92,1.75],[3.92,.05]];
+    for (let z = -8; z > -5100; z -= 18) {
+      for (let i = 0; i < arch.length - 1; i++) beam(env, arch[i], arch[i + 1], z, 0x44515a, .12, .15);
+      box(env, .04, 2.9, .06, 0x71818a, -3.88, 1.48, z - 8);
+      box(env, .04, 2.9, .06, 0x71818a, 3.88, 1.48, z - 8);
+    }
+    for (let z = -18; z > -5100; z -= 34) {
+      box(env, .14, .09, 20, 0x35889a, -2.8, 3.64, z);
+      box(env, .14, .09, 20, 0x35889a, 2.8, 3.64, z);
+    }
+    checkpoints.forEach(distance => {
+      const z = -distance;
+      for (const side of [-1, 1]) {
+        box(env, 1.55, .16, 105, 0x4b5c62, side * 4.8, .1, z);
+        box(env, .16, .08, 105, 0xf5bd58, side * 3.98, .23, z);
+        for (const p of [-42, -21, 0, 21, 42]) {
+          box(env, .16, 2.0, .18, 0x38434a, side * 5.2, 1.16, z + p);
+          box(env, 1.1, .1, .18, 0x38434a, side * 4.7, 2.19, z + p);
+        }
+      }
+      box(env, 4.6, 1.15, .1, 0x073b49, 0, 3.1, z - 48);
+      box(env, .08, 1.15, .12, 0x70e4eb, -2.2, 3.1, z - 48);
+    });
+
+    box(cab, 5.2, .58, 1.45, 0x10171c, 0, .48, -2.05);
+    box(cab, 4.65, .14, .82, 0x1b2b35, 0, .81, -2.08);
+    for (const x of [-2.7, -2.15, 2.15, 2.7]) box(cab, .16, 2.55, .25, 0x10171c, x, 2.08, -2.18);
+    box(cab, 4.55, .17, .24, 0x10171c, 0, 3.32, -2.18);
+    box(cab, 4.15, .12, .18, 0x1b2b35, 0, 1.02, -2.18);
+    box(cab, 1.72, .86, .08, 0x07505c, 0, 1.36, -1.3);
+    box(cab, 1.54, .7, .035, 0x09202a, 0, 1.36, -1.245);
+    for (const x of [-1.72,-1.08,-.44,.44,1.08,1.72]) {
+      box(cab, .26, .07, .06, 0x55c6d6, x, .94, -1.7);
+      box(cab, .18, .18, .07, 0x42c8a0, x, 1.25, -1.7);
+    }
+    box(cab, .9, .035, .025, 0x69e8c0, -.2, 1.58, -1.21);
+    box(cab, .62, .025, .025, 0x4c9baa, -.34, 1.45, -1.21);
+    box(cab, .42, .025, .025, 0x4c9baa, -.44, 1.34, -1.21);
+    box(cab, .2, .22, .025, 0x328ea0, .48, 1.4, -1.21);
+    box(cab, 1.25, .035, .055, 0x10191e, -.25, 1.17, -2.1);
+    box(cab, .2, .3, .2, 0xf5bd58, -2.12, .95, -1.6);
+    box(cab, .2, .3, .2, 0xf5bd58, 2.12, .95, -1.6);
+
+    const vertexShader = `
+      attribute vec3 aPosition;
+      attribute vec3 aColor;
+      attribute vec3 aNormal;
+      uniform float uOffset;
+      uniform float uAspect;
+      varying vec3 vColor;
+      varying float vDistance;
+      varying float vLight;
+      void main() {
+        float distanceAhead = -(aPosition.z - uOffset);
+        float focal = 1.0 / tan(70.0 * 0.00872664626);
+        float nearClip = 0.1;
+        float farClip = 700.0;
+        gl_Position = vec4(
+          aPosition.x * focal / uAspect,
+          (aPosition.y - 1.65) * focal,
+          distanceAhead * (farClip + nearClip) / (farClip - nearClip) - 2.0 * farClip * nearClip / (farClip - nearClip),
+          distanceAhead
+        );
+        vColor = aColor;
+        vDistance = distanceAhead;
+        vec3 sun = normalize(vec3(-0.25, 0.85, 0.4));
+        vLight = 0.48 + 0.52 * max(dot(aNormal, sun), 0.0);
+      }`;
+    const fragmentShader = `
+      precision mediump float;
+      varying vec3 vColor;
+      varying float vDistance;
+      varying float vLight;
+      void main() {
+        float fog = smoothstep(100.0, 370.0, vDistance);
+        vec3 lit = vColor * vLight;
+        gl_FragColor = vec4(mix(lit, vec3(0.063, 0.098, 0.13), fog), 1.0);
+      }`;
+    function compile(type, source) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+      return shader;
+    }
+    const program = gl.createProgram();
+    gl.attachShader(program, compile(gl.VERTEX_SHADER, vertexShader));
+    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragmentShader));
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+    gl.useProgram(program);
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    const allVertices = new Float32Array([...env, ...cab]);
+    gl.bufferData(gl.ARRAY_BUFFER, allVertices, gl.STATIC_DRAW);
+    const stride = 9 * Float32Array.BYTES_PER_ELEMENT;
+    for (const [name, size, offset] of [['aPosition',3,0],['aColor',3,3],['aNormal',3,6]]) {
+      const loc = gl.getAttribLocation(program, name);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, offset * Float32Array.BYTES_PER_ELEMENT);
+    }
+    const offsetLoc = gl.getUniformLocation(program, 'uOffset');
+    const aspectLoc = gl.getUniformLocation(program, 'uAspect');
+    gl.enable(gl.DEPTH_TEST);
+    gl.disable(gl.CULL_FACE);
+
+    function render() {
+      const ratio = Math.min(devicePixelRatio, 1.7);
+      const width = Math.floor(innerWidth * ratio), height = Math.floor(innerHeight * ratio);
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width; canvas.height = height;
+      }
+      gl.viewport(0, 0, width, height);
+      gl.clearColor(.063, .098, .13, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.uniform1f(aspectLoc, width / height);
+      gl.uniform1f(offsetLoc, position);
+      gl.drawArrays(gl.TRIANGLES, 0, env.length / 9);
+      gl.uniform1f(offsetLoc, 0);
+      gl.drawArrays(gl.TRIANGLES, env.length / 9, cab.length / 9);
+    }
+
+    function renderRoute() {
+      const list = $('stationList');
+      list.replaceChildren();
+      checkpoints.forEach((_, i) => {
+        const row = document.createElement('div');
+        row.className = `station${i === current ? ' active' : i < current ? ' passed' : ''}`;
+        const title = document.createElement('span');
+        title.textContent = `区间标记 ${String(i + 1).padStart(2, '0')}`;
+        const detail = document.createElement('small');
+        detail.textContent = i < current ? '已通过' : i === current ? '当前演示目标' : '模拟停车点';
+        row.append(title, detail);
+        list.appendChild(row);
+      });
+      renderedCurrent = current;
+    }
+    function showToast(text) {
+      $('toast').textContent = text;
+      $('toast').classList.add('show');
+      setTimeout(() => $('toast').classList.remove('show'), 2100);
+    }
+    function updateUI() {
+      const kmh = Math.round(speed * 3.6);
+      $('speed').textContent = kmh;
+      $('speedbar').style.width = `${Math.min(kmh / 70 * 100, 100)}%`;
+      $('power').value = power;
+      $('brake').value = brake;
+      $('powerLabel').textContent = `${power}%`;
+      $('brakeLabel').textContent = `${brake}%`;
+      $('trip').textContent = (position / 1000).toFixed(2);
+      $('handleText').textContent = emergency ? '紧急制动' : brake ? `制动 · ${brake}%` : power ? `牵引 · ${power}%` : '惰行 · 0%';
+      if (current < checkpoints.length) {
+        $('nextStation').textContent = `区间标记 ${String(current + 1).padStart(2, '0')}`;
+        $('distance').textContent = arrived ? '已停车 · 可开门上下客' : `距停车点 ${Math.max(0, Math.round(checkpoints[current] - position)).toLocaleString()} m`;
+      } else {
+        $('nextStation').textContent = '演示区间终点';
+        $('distance').textContent = '本次体验完成';
+      }
+      $('mode').textContent = emergency ? '紧急制动' : doorOpen ? '车门开启' : arrived ? '站停作业' : speed > .3 ? '区间运行' : '待发车';
+      if (renderedCurrent !== current) renderRoute();
+    }
+    function operateDoor() {
+      if (!started) return;
+      if (arrived) {
+        doorOpen = !doorOpen;
+        if (!doorOpen) {
+          arrived = false;
+          current++;
+          power = 0;
+          showToast('车门关闭，准备发车');
+        } else showToast('演示车门已打开');
+      } else if (current === 0 && position < 1) showToast('请先施加牵引发车');
+      else showToast('行驶中不能开门，请在停车点停车');
+    }
+
+    $('start').addEventListener('click', () => {
+      started = true;
+      $('notice').hidden = true;
+      showToast('演示驾驶已开始');
+    });
+    $('power').addEventListener('input', event => {
+      power = Number(event.target.value);
+      if (power) { brake = 0; emergency = false; $('brake').value = 0; }
+    });
+    $('brake').addEventListener('input', event => {
+      brake = Number(event.target.value);
+      if (brake) { power = 0; $('power').value = 0; }
+    });
+    $('door').addEventListener('click', operateDoor);
+    $('emergency').addEventListener('click', () => {
+      emergency = !emergency;
+      power = 0;
+      brake = emergency ? 100 : 0;
+      showToast(emergency ? '紧急制动已施加' : '紧急制动已缓解');
+    });
+    addEventListener('keydown', event => {
+      if (['ArrowUp', 'ArrowDown', ' '].includes(event.key)) event.preventDefault();
+      if (event.repeat) return;
+      if (event.key.toLowerCase() === 'w' || event.key === 'ArrowUp') {
+        power = Math.min(power + 20, 100); brake = 0; emergency = false;
+      }
+      if (event.key.toLowerCase() === 's' || event.key === 'ArrowDown') {
+        brake = Math.min(brake + 25, 100); power = 0;
+      }
+      if (event.key === ' ') { emergency = true; brake = 100; power = 0; }
+      if (event.key.toLowerCase() === 'd') operateDoor();
+    });
+    addEventListener('keyup', event => {
+      if (event.key === ' ') { emergency = false; brake = Math.min(brake, 55); }
+    });
+    function frame(now) {
+      requestAnimationFrame(frame);
+      const dt = Math.min((now - last) / 1000, .12);
+      last = now;
+      if (started && !doorOpen && !arrived && current < checkpoints.length) {
+        const remaining = checkpoints[current] - position;
+        const maxSpeed = 70 / 3.6;
+        const serviceDecel = 1.05;
+        const stopAssist = remaining < 220 ? Math.sqrt(Math.max(0, 2 * serviceDecel * Math.max(remaining - 3, 0))) : maxSpeed;
+        let acceleration = power ? 1.05 * power / 100 : -.075;
+        if (brake) acceleration = -2.7 * brake / 100;
+        if (emergency) acceleration = -5.2;
+        if (speed > stopAssist) acceleration = Math.min(acceleration, -serviceDecel);
+        speed = Math.max(0, Math.min(maxSpeed, speed + acceleration * dt));
+        position += speed * dt;
+        if (remaining <= 1 && speed < .48) {
+          speed = 0;
+          position = checkpoints[current];
+          arrived = true;
+          power = 0;
+          brake = 0;
+          showToast(`到达演示停车点 ${String(current + 1).padStart(2, '0')} · 请停车开门`);
+        }
+      } else if (started && current >= checkpoints.length && speed > 0) speed = Math.max(0, speed - 1.1 * dt);
+
+      render();
+      updateUI();
+    }
+    renderRoute();
+    requestAnimationFrame(frame);
+    }
+  </script>
+</body>
+</html>
